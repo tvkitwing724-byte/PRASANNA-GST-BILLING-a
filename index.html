@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>PRASANNA GST BILLING v3.0 — Mobile & Desktop Vyapar Suite</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .nav-btn.active { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+    .nav-btn.active i { color: #1d4ed8; }
+    .mob-btn.active { color: #1d4ed8; font-weight: 700; }
+    #print-root { display: none; }
+    @media print {
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      #app-root, #toast-root, .modal-wrap, #mobile-bottom-nav, #sticky-bill-bar { display: none !important; }
+      #print-root { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .a4-sheet { box-shadow: none !important; border-color: #334155 !important; max-width: 100% !important; }
+      @page { size: A4; margin: 10mm; }
+    }
+    .a4-sheet {
+      background: #fff;
+      color: #111827;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.14);
+      border-radius: 2px;
+      font-variant-numeric: tabular-nums;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .a4-frame { border: 1px solid #8b929c; }
+    .inv-band {
+      background-color: #808690 !important;
+      color: #ffffff !important;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .inv-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .inv-tbl th, .inv-tbl td { border: 1px solid #8b929c; }
+    .inv-tbl tr > *:first-child { border-left: none; }
+    .inv-tbl tr > *:last-child { border-right: none; }
+    .inv-tbl thead tr:first-child th { border-top: none; }
+    .inv-tbl tbody tr:last-child td { border-bottom: none; }
+    .inv-tax-tbl { width: 100%; border-collapse: collapse; }
+    .inv-tax-tbl th, .inv-tax-tbl td { border-bottom: 1px solid #d1d5db; border-right: 1px solid #d1d5db; }
+    .inv-tax-tbl th { border-bottom: 1px solid #8b929c; border-right: 1px solid #9ca3af; }
+    .inv-tax-tbl tr > *:last-child { border-right: none; }
+    .inv-tax-tbl tbody tr:last-child td { border-bottom: none; }
+    @media print {
+      .a4-sheet { box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; width: 100% !important; max-width: 100% !important; }
+    }
+    /* === UNIQUE CINEMATIC SPLASH SCREEN === */
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 22% 20%, rgba(14, 165, 233, 0.22), transparent 42%),
+                  radial-gradient(circle at 78% 78%, rgba(234, 179, 8, 0.18), transparent 44%),
+                  linear-gradient(145deg, #020617 0%, #071329 52%, #0b1120 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+    }
+    #splash-screen.splash-hide { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
+    .sp-ring {
+      position: absolute; border-radius: 9999px; pointer-events: none;
+      border: 1px solid rgba(250, 204, 21, 0.16);
+      animation: spSpin 16s linear infinite;
+    }
+    .sp-ring-cyan {
+      position: absolute; border-radius: 9999px; pointer-events: none;
+      border: 1px dashed rgba(56, 189, 248, 0.22);
+      animation: spSpinRev 22s linear infinite;
+    }
+    @keyframes spSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes spFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.02); }
+    }
+    @keyframes spPop {
+      0% { opacity: 0; transform: scale(0.76) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes spShimmer {
+      0% { transform: translateX(-140%) skewX(-20deg); }
+      100% { transform: translateX(220%) skewX(-20deg); }
+    }
+    @keyframes spBarGlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .sp-emblem-wrap {
+      position: relative; width: 132px; height: 132px; border-radius: 30px; overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45), 0 0 42px rgba(234, 179, 8, 0.28), 0 22px 55px rgba(2, 6, 23, 0.85);
+      animation: spPop 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards, spFloat 3.6s ease-in-out 0.75s infinite;
+    }
+    .sp-emblem-wrap::after {
+      content: ''; position: absolute; inset: 0; width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      animation: spShimmer 2.4s ease-in-out 0.5s infinite;
+    }
+    .sp-title {
+      background: linear-gradient(90deg, #fef08a 0%, #ffffff 42%, #f59e0b 85%, #fef08a 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: spBarGlow 4s linear infinite, spPop 0.7s ease 0.2s both;
+    }
+    .sp-sub { animation: spPop 0.7s ease 0.35s both; }
+    .sp-tag { animation: spPop 0.7s ease 0.5s both; }
+    .sp-bar-fill {
+      background: linear-gradient(90deg, #f59e0b, #fef08a, #38bdf8, #f59e0b);
+      background-size: 200% auto;
+      animation: spBarGlow 1.8s linear infinite;
+      transition: width 0.35s ease;
+    }
+    @media print { #splash-screen { display: none !important; } }
+  </style>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#020617" />
+</head>
+<body class="min-h-screen antialiased pb-20 lg:pb-0">
+  <!-- UNIQUE LUXURY SPLASH SCREEN -->
+  <div id="splash-screen" role="dialog" aria-label="PRASANNA GST BILLING Loading">
+    <button type="button" onclick="dismissSplash()" class="absolute top-5 right-5 z-20 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wider uppercase text-slate-300 border border-white/15 bg-white/5 hover:bg-white/15 hover:text-white transition cursor-pointer">Skip &rarr;</button>
+    <div class="sp-ring" style="width:270px;height:270px;"></div>
+    <div class="sp-ring-cyan" style="width:360px;height:360px;"></div>
+    <div class="sp-ring" style="width:460px;height:460px;border-color:rgba(250,204,21,0.07);"></div>
+
+    <div class="relative z-10 flex flex-col items-center text-center px-6">
+      <div class="sp-emblem-wrap mb-7">
+        <img src="data:image/jpeg;base64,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" alt="PRASANNA GST BILLING Logo" class="w-full h-full object-cover" />
+      </div>
+      <div class="sp-title text-3xl sm:text-4xl font-extrabold tracking-[0.14em] leading-none">PRASANNA</div>
+      <div class="sp-sub mt-2.5 text-xs sm:text-sm font-bold tracking-[0.42em] text-sky-300/90 uppercase">GST Billing Suite</div>
+      <div class="sp-tag mt-3 px-3.5 py-1 rounded-full border border-amber-300/25 bg-amber-400/10 text-[10px] font-semibold tracking-[0.16em] text-amber-200 uppercase">Smart Billing &bull; Tax Precision &bull; Tamil Nadu</div>
+
+      <div class="mt-9 w-56 sm:w-64">
+        <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden backdrop-blur">
+          <div id="sp-progress" class="sp-bar-fill h-full rounded-full" style="width:12%"></div>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+          <span id="sp-status">Initializing Ledger&hellip;</span>
+          <span id="sp-pct" class="text-amber-300">12%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="app-root" class="min-h-screen flex">
+    <div id="drawer-bg" onclick="toggleDrawer(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 lg:hidden"></div>
+
+    <!-- Sidebar (Desktop sticky / Mobile drawer) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl overflow-hidden shrink-0 ring-1 ring-amber-400/40 shadow-sm bg-slate-950">
+            <img src="data:image/jpeg;base64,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" alt="PGB" class="w-full h-full object-cover" />
+          </div>
+          <div class="min-w-0">
+            <div id="sb-name" class="text-sm font-extrabold text-slate-900 truncate">PRASANNA GST BILLING</div>
+            <div class="text-[10px] font-bold text-blue-700">GST Suite &bull; v3.0</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleDrawer(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-3 shrink-0 grid grid-cols-2 gap-2">
+        <button type="button" onclick="newBill('Tax Invoice')" class="flex items-center justify-center gap-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold py-2.5 px-2 rounded-xl shadow-sm cursor-pointer">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Sale Bill
+        </button>
+        <button type="button" onclick="openPurchaseModal()" class="flex items-center justify-center gap-1 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold py-2.5 px-2 rounded-xl shadow-sm cursor-pointer">
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> Purchase
+        </button>
+      </div>
+
+      <nav class="flex-1 px-2.5 py-1 space-y-0.5 overflow-y-auto text-sm">
+        <button type="button" data-view="home" onclick="go('home')" class="nav-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="home" class="w-4 h-4 text-slate-400"></i><span>Home</span>
+        </button>
+        <button type="button" data-view="bill" onclick="go('bill')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="zap" class="w-4 h-4 text-slate-400"></i><span>Quick Bill</span>
+        </button>
+        <button type="button" data-view="sales" onclick="go('sales')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span class="flex items-center gap-3"><i data-lucide="files" class="w-4 h-4 text-slate-400"></i> Sales &amp; Estimates</span>
+          <span id="c-sales" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+        </button>
+        <button type="button" data-view="purchases" onclick="go('purchases')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span class="flex items-center gap-3"><i data-lucide="shopping-cart" class="w-4 h-4 text-slate-400"></i> Purchase Bills</span>
+          <span id="c-pur" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0</span>
+        </button>
+        <button type="button" data-view="cashbook" onclick="go('cashbook')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="book-open-check" class="w-4 h-4 text-slate-400"></i><span>Cashbook</span>
+        </button>
+        <button type="button" data-view="items" onclick="go('items')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span class="flex items-center gap-3"><i data-lucide="barcode" class="w-4 h-4 text-slate-400"></i> Items &amp; Barcodes</span>
+          <span id="c-items" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+        </button>
+        <button type="button" data-view="parties" onclick="go('parties')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4 text-slate-400"></i> Parties</span>
+          <span id="c-parties" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+        </button>
+        <button type="button" data-view="expenses" onclick="go('expenses')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span class="flex items-center gap-3"><i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i> Expenses</span>
+          <span id="c-exp" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+        </button>
+        <button type="button" data-view="reports" onclick="go('reports')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-slate-400"></i><span>GST Reports</span>
+        </button>
+
+        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Services &amp; Setup</div>
+        <button type="button" data-view="certs" onclick="go('certs')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span class="flex items-center gap-3"><i data-lucide="shield-check" class="w-4 h-4 text-slate-400"></i> Govt Certificates</span>
+          <span id="c-certs" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0</span>
+        </button>
+        <button type="button" data-view="settings" onclick="go('settings')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i><span>Business &amp; Backup</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-14 sm:h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="toggleDrawer(true)" class="lg:hidden p-2 -ml-1 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <h1 id="top-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard</h1>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="newBill('Tax Invoice')" class="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Bill</span>
+          </button>
+          <button type="button" onclick="exportGSTR1()" class="hidden sm:inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>GSTR-1</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-3 sm:p-6 max-w-6xl w-full mx-auto">
+
+        <!-- HOME -->
+        <section id="view-home" class="space-y-4 sm:space-y-5">
+          <!-- KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-sm">
+              <div class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Total Sales</div>
+              <div id="k-sales" class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1">₹0.00</div>
+              <div id="k-sales-sub" class="text-[11px] text-slate-500 mt-0.5">0 bills</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-sm">
+              <div class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">To Receive</div>
+              <div id="k-rec" class="text-lg sm:text-2xl font-extrabold text-amber-600 mt-1">₹0.00</div>
+              <div id="k-rec-sub" class="text-[11px] text-slate-500 mt-0.5">Customer due</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-sm">
+              <div class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Purchases + Exp</div>
+              <div id="k-out" class="text-lg sm:text-2xl font-extrabold text-rose-600 mt-1">₹0.00</div>
+              <div id="k-out-sub" class="text-[11px] text-slate-500 mt-0.5">ITC available</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-sm">
+              <div class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Cash Balance</div>
+              <div id="k-cash" class="text-lg sm:text-2xl font-extrabold text-emerald-700 mt-1">₹0.00</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Live Cashbook</div>
+            </div>
+          </div>
+
+          <!-- Quick Actions Grid (Thumb-friendly) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <button type="button" onclick="newBill('Tax Invoice')" class="bg-white hover:bg-rose-50 border border-slate-200 rounded-xl p-3 text-left transition cursor-pointer shadow-sm">
+              <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center mb-2"><i data-lucide="zap" class="w-4 h-4"></i></span>
+              <div class="text-xs font-bold text-slate-900">Quick Sale</div>
+            </button>
+            <button type="button" onclick="newBill('Estimate / Quotation')" class="bg-white hover:bg-blue-50 border border-slate-200 rounded-xl p-3 text-left transition cursor-pointer shadow-sm">
+              <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center mb-2"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+              <div class="text-xs font-bold text-slate-900">Estimate</div>
+            </button>
+            <button type="button" onclick="openPurchaseModal()" class="bg-white hover:bg-indigo-50 border border-slate-200 rounded-xl p-3 text-left transition cursor-pointer shadow-sm">
+              <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center mb-2"><i data-lucide="shopping-bag" class="w-4 h-4"></i></span>
+              <div class="text-xs font-bold text-slate-900">Purchase Bill</div>
+            </button>
+            <button type="button" onclick="go('cashbook')" class="bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl p-3 text-left transition cursor-pointer shadow-sm">
+              <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center mb-2"><i data-lucide="book-open-check" class="w-4 h-4"></i></span>
+              <div class="text-xs font-bold text-slate-900">Cashbook</div>
+            </button>
+            <button type="button" onclick="openExpenseModal()" class="bg-white hover:bg-amber-50 border border-slate-200 rounded-xl p-3 text-left transition cursor-pointer shadow-sm">
+              <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center mb-2"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+              <div class="text-xs font-bold text-slate-900">Add Expense</div>
+            </button>
+            <button type="button" onclick="go('items')" class="bg-white hover:bg-slate-100 border border-slate-200 rounded-xl p-3 text-left transition cursor-pointer shadow-sm">
+              <span class="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center mb-2"><i data-lucide="barcode" class="w-4 h-4"></i></span>
+              <div class="text-xs font-bold text-slate-900">Barcodes</div>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-slate-900">Cashflow &amp; GST Summary</h2>
+                <button type="button" onclick="go('reports')" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Reports</button>
+              </div>
+              <div class="relative h-64 w-full"><canvas id="homeChart"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-slate-900">Recent Bills</h2>
+                <button type="button" onclick="go('sales')" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">All</button>
+              </div>
+              <div id="home-recent" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- QUICK BILL (SIMPLER MOBILE-FIRST SCREEN WITH EDIT / PREVIEW TABS) -->
+        <section id="view-bill" class="hidden space-y-4 pb-24">
+          <!-- Mode toggle bar -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-2 flex items-center justify-between gap-2 shadow-sm">
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl text-xs font-bold w-full sm:w-auto">
+              <button type="button" id="btab-edit" onclick="switchBillTab('edit')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer">1. Edit Bill</button>
+              <button type="button" id="btab-preview" onclick="switchBillTab('preview')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-slate-600 cursor-pointer">2. A4 Preview</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 cursor-pointer shrink-0"><input id="b-film-mode" type="checkbox" checked onchange="renderDraftItems();refreshBillSummary();" class="rounded text-indigo-700" /><span>Sample Bill Format</span></label>
+              <select id="b-type" onchange="refreshBillSummary()" class="hidden sm:block text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 outline-none">
+              <option>Tax Invoice</option>
+              <option>Estimate / Quotation</option>
+              <option>Proforma Invoice</option>
+              <option>Credit Note</option>
+            </select>
+            </div>
+          </div>
+
+          <!-- Step 1: Edit Panel -->
+          <div id="bill-panel-edit" class="space-y-4">
+            <!-- Customer + Bill No -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div><label for="b-no" class="block text-[11px] font-bold text-slate-500 mb-1">BILL NO</label><input id="b-no" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500" /></div>
+                <div><label for="b-date" class="block text-[11px] font-bold text-slate-500 mb-1">DATE</label><input id="b-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" /></div>
+                <div class="col-span-2"><label for="b-party-sel" class="block text-[11px] font-bold text-slate-500 mb-1">QUICK SELECT PARTY</label><select id="b-party-sel" onchange="pickParty(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none"><option value="">Walk-in / New Customer...</option></select></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div><label for="b-cust" class="block text-[11px] font-bold text-slate-500 mb-1">CUSTOMER NAME *</label><input id="b-cust" type="text" placeholder="Customer or Theatre name" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" /></div>
+                <div><label for="b-gstin" class="block text-[11px] font-bold text-slate-500 mb-1">GSTIN (Optional)</label><input id="b-gstin" type="text" maxlength="15" placeholder="33ABCDE1234F1Z5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase font-mono outline-none" /></div>
+                <div><label for="b-pos" class="block text-[11px] font-bold text-slate-500 mb-1">STATE</label><select id="b-pos" onchange="refreshBillSummary()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none"></select></div>
+              </div>
+            </div>
+
+            <!-- BARCODE QUICK ADD BAR -->
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+              <div class="relative flex-1">
+                <i data-lucide="barcode" class="w-4 h-4 text-blue-700 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="barcode-scan" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addByBarcode();}" placeholder="Scan or type Barcode / SKU (e.g., 890101 or FILM01) & hit Enter..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-blue-300 bg-white text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="addByBarcode()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">Add SKU</button>
+                <button type="button" onclick="addEmptyLine()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white border border-blue-300 text-blue-800 text-xs font-bold cursor-pointer">+ Custom Item</button>
+              </div>
+            </div>
+
+            <!-- Simple Item Cards -->
+            <div id="b-items" class="space-y-2.5"></div>
+
+            <!-- Payment Box -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div><label for="b-mode" class="block text-[11px] font-bold text-slate-500 mb-1">PAYMENT MODE</label><select id="b-mode" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Card</option><option>Cheque</option></select></div>
+              <div><label for="b-paid" class="block text-[11px] font-bold text-slate-500 mb-1">RECEIVED (₹)</label><input id="b-paid" type="number" min="0" step="0.01" value="0" oninput="refreshBillSummary()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-emerald-700 outline-none focus:ring-2 focus:ring-emerald-500" /></div>
+              <button type="button" onclick="billFullPaid()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer">Mark Fully Paid</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Full Clean A4 Preview Panel -->
+          <div id="bill-panel-preview" class="hidden">
+            <div class="flex justify-end gap-2 mb-2">
+              <button type="button" onclick="shareDraftWA()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>Share on WhatsApp</button>
+              <button type="button" onclick="copyDraftWA()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer">Copy Summary</button>
+            </div>
+            <div class="bg-slate-200/80 rounded-2xl p-3 sm:p-6 overflow-x-auto">
+              <div id="b-a4-wrap" class="max-w-[820px] mx-auto min-w-[760px]"></div>
+            </div>
+          </div>
+
+          <!-- Sticky Bottom Checkout Bar -->
+          <div id="sticky-bill-bar" class="fixed bottom-16 lg:bottom-0 left-0 lg:left-64 right-0 bg-white border-t border-slate-200 shadow-lg px-4 py-3 flex items-center justify-between gap-3 z-30">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-500">Total Bill <span id="sb-tax-tag" class="text-blue-700">(CGST+SGST)</span></div>
+              <div class="flex items-baseline gap-2">
+                <span id="sb-total" class="text-lg sm:text-xl font-extrabold text-slate-900">₹0.00</span>
+                <span id="sb-bal" class="text-xs font-bold text-amber-600">Due: ₹0.00</span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="saveBill(false)" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Save</button>
+              <button type="button" onclick="saveBill(true)" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">Save &amp; Print</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SALES & ESTIMATES -->
+        <section id="view-sales" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-col sm:flex-row gap-2.5 shadow-sm">
+            <input id="s-q" type="text" oninput="renderSales()" placeholder="Search bill no, party, or GSTIN..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none" />
+            <select id="s-filter" onchange="renderSales()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none">
+              <option value="All">All Status</option><option value="Paid">Paid</option><option value="Partial">Partial</option><option value="Unpaid">Unpaid</option><option value="Estimate">Estimates</option>
+            </select>
+          </div>
+          <div id="sales-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- PURCHASE BILLS -->
+        <section id="view-purchases" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div><h2 class="text-sm font-bold text-slate-900">Supplier Purchase Bills</h2><p class="text-xs text-slate-500">Auto-adds stock to Items and tracks Input GST (ITC).</p></div>
+            <button type="button" onclick="openPurchaseModal()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold cursor-pointer">+ Add Purchase</button>
+          </div>
+          <div id="pur-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- CASHBOOK / DAYBOOK -->
+        <section id="view-cashbook" class="hidden space-y-4">
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 sm:p-4"><div class="text-[10px] font-bold text-emerald-700 uppercase">Cash In</div><div id="cb-in" class="text-base sm:text-xl font-extrabold text-emerald-800 mt-1">₹0.00</div></div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 sm:p-4"><div class="text-[10px] font-bold text-rose-700 uppercase">Cash Out</div><div id="cb-out" class="text-base sm:text-xl font-extrabold text-rose-800 mt-1">₹0.00</div></div>
+            <div class="bg-slate-900 text-white rounded-2xl p-3 sm:p-4"><div class="text-[10px] font-bold text-slate-300 uppercase">Net Balance</div><div id="cb-net" class="text-base sm:text-xl font-extrabold mt-1">₹0.00</div></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 font-bold text-xs uppercase text-slate-500">Daybook Entries (Sales In &bull; Purchases Out &bull; Expenses Out)</div>
+            <div id="cb-list" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- ITEMS & BARCODES -->
+        <section id="view-items" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-slate-600">Assign Barcodes / SKUs for instant scanning in Quick Bill.</p>
+            <button type="button" onclick="openItemModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Add Item</button>
+          </div>
+          <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- PARTIES -->
+        <section id="view-parties" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-slate-600">Customer &amp; supplier ledger balances.</p>
+            <button type="button" onclick="openPartyModal()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold cursor-pointer">+ Add Party</button>
+          </div>
+          <div id="parties-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- EXPENSES -->
+        <section id="view-expenses" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-slate-600">Daily expenses linked directly to your Cashbook &amp; P&amp;L.</p>
+            <button type="button" onclick="openExpenseModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">+ Add Expense</button>
+          </div>
+          <div id="exp-list" class="space-y-2"></div>
+        </section>
+
+        <!-- GST REPORTS -->
+        <section id="view-reports" class="hidden space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportGSTR1()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Export GSTR-1 CSV</button>
+            <button type="button" onclick="exportPurchasesCSV()" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold cursor-pointer">Export GSTR-2 Purchase CSV</button>
+          </div>
+          <div id="rep-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold mb-3">HSN / SAC Summary</h3>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="px-3 py-2">HSN/SAC</th><th class="px-3 py-2 text-right">Taxable</th><th class="px-3 py-2 text-right">CGST</th><th class="px-3 py-2 text-right">SGST</th><th class="px-3 py-2 text-right">IGST</th></tr></thead><tbody id="rep-hsn" class="divide-y divide-slate-100"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- GOVT CERTIFICATES -->
+        <section id="view-certs" class="hidden space-y-4">
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900"><strong>Service Tracking Only:</strong> Official certificates are issued exclusively by the Government of Tamil Nadu (<strong>tnesevai.tn.gov.in</strong> &bull; 1800-425-6000).</div>
+          <div class="flex justify-end"><button type="button" onclick="openCertModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">+ New Application</button></div>
+          <div id="certs-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- SETTINGS & BACKUP -->
+        <section id="view-settings" class="hidden space-y-4 max-w-2xl">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4 text-sm">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+              <h2 class="font-bold text-slate-900">Company Profile</h2>
+              <div class="flex gap-2">
+                <button type="button" onclick="replaySplash()" class="px-3 py-2 rounded-xl bg-slate-900 text-amber-300 text-xs font-bold cursor-pointer hover:bg-slate-800">Replay Splash</button>
+                <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">Save</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div id="st-logo-preview" class="w-20 h-16 rounded-lg border border-slate-300 bg-white flex items-center justify-center overflow-hidden flex-shrink-0"></div>
+              <div class="flex-1 min-w-[180px]">
+                <div class="text-xs font-bold text-slate-700">Company Logo (A4 Bill Header)</div>
+                <div class="text-[11px] text-slate-500 mb-2">Upload PNG / JPG logo (max 1.5 MB). Shows automatically on printed bills.</div>
+                <div class="flex flex-wrap gap-2">
+                  <label class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold cursor-pointer hover:bg-blue-100">
+                    Upload Logo
+                    <input id="st-logo-file" type="file" accept="image/*" onchange="onLogoUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" id="st-logo-clear" onclick="removeLogo()" class="hidden px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer hover:bg-rose-100">Remove</button>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="text-xs font-bold text-slate-500">Company Name</label><input id="st-name" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 outline-none" /></div>
+              <div><label class="text-xs font-bold text-slate-500">GSTIN</label><input id="st-gstin" type="text" maxlength="15" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 font-mono uppercase outline-none" /></div>
+              <div><label class="text-xs font-bold text-slate-500">Phone</label><input id="st-phone" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 outline-none" /></div>
+              <div><label class="text-xs font-bold text-slate-500">UPI ID</label><input id="st-upi" type="text" placeholder="name@upi" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 outline-none" /></div>
+              <div class="sm:col-span-2"><label class="text-xs font-bold text-slate-500">Address</label><input id="st-addr" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 outline-none" /></div>
+              <div><label class="text-xs font-bold text-slate-500">Bank Name</label><input id="st-bank" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 outline-none" /></div>
+              <div><label class="text-xs font-bold text-slate-500">Account / IFSC</label><input id="st-acc" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 mt-1 outline-none" /></div>
+            </div>
+            <div class="pt-3 border-t border-slate-200 flex flex-wrap gap-2 justify-between items-center">
+              <div class="flex gap-2">
+                <button type="button" onclick="backupJSON()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Backup JSON</button>
+                <label class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Restore JSON<input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden" /></label>
+              </div>
+              <button type="button" onclick="confirmAction('Reset Data?','Restore default sample records?',()=>{db=seed();save();refreshAll();go('home');})" class="text-xs font-bold text-rose-600 cursor-pointer">Reset Demo</button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (VYAPAR MOBILE FEEL) -->
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 grid grid-cols-5 items-center z-40 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+    <button type="button" data-mview="home" onclick="go('home')" class="mob-btn active flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-500 cursor-pointer"><i data-lucide="home" class="w-5 h-5"></i><span>Home</span></button>
+    <button type="button" data-mview="sales" onclick="go('sales')" class="mob-btn flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-500 cursor-pointer"><i data-lucide="files" class="w-5 h-5"></i><span>Sales</span></button>
+    <button type="button" onclick="newBill('Tax Invoice')" class="flex flex-col items-center justify-center cursor-pointer"><span class="w-11 h-11 -mt-5 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg border-4 border-white"><i data-lucide="plus" class="w-6 h-6"></i></span></button>
+    <button type="button" data-mview="cashbook" onclick="go('cashbook')" class="mob-btn flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-500 cursor-pointer"><i data-lucide="book-open-check" class="w-5 h-5"></i><span>Cash</span></button>
+    <button type="button" onclick="toggleDrawer(true)" class="flex flex-col items-center justify-center gap-0.5 text-[10px] text-slate-500 cursor-pointer"><i data-lucide="grid-2x2" class="w-5 h-5"></i><span>More</span></button>
+  </nav>
+
+  <!-- MODALS -->
+  <div id="print-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-2 sm:p-6">
+    <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+        <span id="pm-title" class="text-sm font-bold">Preview</span>
+        <div class="flex gap-2 items-center">
+          <button type="button" id="pm-wa-btn" onclick="shareActiveWA()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>WhatsApp</button>
+          <button type="button" onclick="copyActiveWA()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">Copy Text</button>
+          <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">Print / PDF</button>
+          <button type="button" onclick="hide('print-modal')" class="p-1.5 rounded hover:bg-slate-200 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="pm-body" class="p-3 sm:p-6 overflow-auto bg-slate-200 flex-1"></div>
+    </div>
+  </div>
+
+  <div id="pur-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 text-sm">
+      <h3 class="font-bold text-base">Add Purchase Bill (Stock In)</h3>
+      <input id="pu-sup" type="text" placeholder="Supplier Name *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="pu-no" type="text" placeholder="Supplier Bill No" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+        <input id="pu-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      </div>
+      <input id="pu-item" type="text" placeholder="Item Purchased (matches master for stock +) *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <div class="grid grid-cols-3 gap-2">
+        <input id="pu-qty" type="number" min="1" value="10" placeholder="Qty" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+        <input id="pu-rate" type="number" min="0" placeholder="Rate ₹" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+        <select id="pu-gst" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none"><option value="0">0%</option><option value="5">5%</option><option value="12" selected>12%</option><option value="18">18%</option><option value="28">28%</option></select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="hide('pur-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="button" onclick="savePurchase()" class="px-4 py-2 rounded-xl bg-indigo-700 text-white text-xs font-bold cursor-pointer">Save Purchase</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="item-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 text-sm">
+      <h3 class="font-bold text-base">Add Item / Barcode</h3>
+      <input id="im-name" type="text" placeholder="Item Name *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="im-code" type="text" placeholder="Barcode / SKU (e.g. 890101)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono outline-none" />
+        <input id="im-hsn" type="text" placeholder="HSN/SAC" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+        <input id="im-price" type="number" min="0" placeholder="Sale Price ₹" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+        <select id="im-gst" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select>
+      </div>
+      <input id="im-stock" type="number" min="0" placeholder="Opening Stock Qty (optional)" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="hide('item-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="button" onclick="saveItem()" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="party-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 space-y-3 text-sm">
+      <h3 class="font-bold text-base">Add Party</h3>
+      <input id="pt-name" type="text" placeholder="Name *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <input id="pt-phone" type="text" placeholder="Phone" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <input id="pt-gstin" type="text" maxlength="15" placeholder="GSTIN" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono uppercase outline-none" />
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="hide('party-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button><button type="button" onclick="saveParty()" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold cursor-pointer">Save</button></div>
+    </div>
+  </div>
+
+  <div id="exp-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
+      <h3 class="font-bold text-base">Add Expense</h3>
+      <input id="ex-desc" type="text" placeholder="Description *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="ex-amt" type="number" min="0" placeholder="Amount ₹ *" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold outline-none" />
+        <select id="ex-cat" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none"><option>Rent</option><option>EB Bill</option><option>Salary</option><option>Travel</option><option>Supplies</option><option>Misc</option></select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="hide('exp-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button><button type="button" onclick="saveExp()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Save</button></div>
+    </div>
+  </div>
+
+  <div id="cert-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
+      <h3 class="font-bold text-base">New Govt Certificate App</h3>
+      <input id="ce-name" type="text" placeholder="Applicant Name *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <input id="ce-phone" type="text" placeholder="Mobile *" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+      <select id="ce-type" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white outline-none"><option>Community Certificate (REV-101)</option><option>Nativity Certificate (REV-102)</option><option>Income Certificate (REV-103)</option><option>First Graduate Certificate</option><option>Legal Heir Certificate</option></select>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="ce-fee" type="number" min="0" value="160" placeholder="Total Fee ₹" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+        <select id="ce-status" class="w-full rounded-xl border border-slate-300 px-2 py-2 bg-white outline-none"><option>Docs Pending</option><option>Submitted</option><option>Approved</option><option>Delivered</option></select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="hide('cert-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button><button type="button" onclick="saveCert()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Save</button></div>
+    </div>
+  </div>
+
+  <div id="pay-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 text-sm">
+      <h3 class="font-bold text-base">Record Payment In</h3>
+      <input id="py-id" type="hidden" />
+      <div id="py-info" class="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
+      <input id="py-amt" type="number" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold outline-none" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="hide('pay-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button><button type="button" onclick="savePay()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Save</button></div>
+    </div>
+  </div>
+
+  <div id="cf-modal" class="modal-wrap hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4">
+      <h3 id="cf-t" class="font-bold text-base">Confirm</h3>
+      <p id="cf-m" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2"><button type="button" onclick="hide('cf-modal')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancel</button><button id="cf-y" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">Confirm</button></div>
+    </div>
+  </div>
+
+  <div id="print-root"></div>
+  <div id="toast-root" class="fixed top-16 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script>
+    const KEY = 'prasanna_gst_v3_sample';
+    const DEFAULT_LOGO_URI = 'data:image/jpeg;base64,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';
+    const STATES = [{c:'33',n:'Tamil Nadu'},{c:'29',n:'Karnataka'},{c:'32',n:'Kerala'},{c:'34',n:'Puducherry'},{c:'36',n:'Telangana'},{c:'37',n:'Andhra Pradesh'},{c:'27',n:'Maharashtra'},{c:'07',n:'Delhi'}];
+    const today = () => new Date().toISOString().slice(0,10);
+    const inr = n => '₹' + (Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const esc = v => String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const stName = c => { const f=STATES.find(x=>x.c===String(c)); return f?`${f.c}-${f.n}`:c; };
+
+    function seed() {
+      return {
+        settings: { bizName:'PRASANNA GST BILLING', gstin:'33ABCDE1234F1Z5', phone:'98XXXXXXXX', upi:'prasanna@upi', addr:'Your Business Address, Tamil Nadu', bank:'Your Bank Name', acc:'0000000000 / IFSC0000', stateCode:'33' },
+        items: [
+          { id:'i1', code:'890101', name:'A4 Copier Paper Bundle', hsn:'4802', price:320, gst:12, stock:40 },
+          { id:'i2', code:'890102', name:'Thermal Billing Roll', hsn:'4811', price:85, gst:18, stock:120 },
+          { id:'i3', code:'SVC01', name:'GST Filing & Consulting', hsn:'998223', price:1500, gst:18, stock:null },
+          { id:'i4', code:'FILM01', name:'Sample Film Screening Share', hsn:'9973', price:7725, gst:18, stock:null }
+        ],
+        parties: [
+          { id:'p1', name:'Sample Theatre A', phone:'9840000001', gstin:'33AAAAA0000A1Z5' },
+          { id:'p2', name:'Sample Client B', phone:'9840000002', gstin:'33BBBBB1111B1Z2' }
+        ],
+        sales: [
+          { id:'s1', filmMode:true, type:'Tax Invoice', no:'101', date:'2026-12-26', cust:'Sample Theatre A', gstin:'33AAAAA0000A1Z5', pos:'33', mode:'UPI', paid:4000, items:[{desc:'Sample Film Title',hsn:'9973',week:'FIRST',from:'11/12/2026',to:'17/12/2026',nett:15450,termsPct:50,qty:1,rate:7725,disc:0,gst:18}] },
+          { id:'s2', filmMode:false, type:'Tax Invoice', no:'102', date:'2026-12-27', cust:'Sample Client B', gstin:'33BBBBB1111B1Z2', pos:'33', mode:'Cash', paid:3540, items:[{desc:'GST Filing & Consulting',hsn:'998223',qty:2,rate:1500,disc:0,gst:18}] }
+        ],
+        purchases: [
+          { id:'pu1', supplier:'Madurai Paper Mart', no:'PM-88', date:'2026-12-20', item:'A4 Copier Paper Bundle', qty:20, rate:240, gst:12 }
+        ],
+        expenses: [
+          { id:'e1', date:'2026-12-18', cat:'EB Bill', desc:'Shop Electricity Bill', amt:1250 },
+          { id:'e2', date:'2026-12-05', cat:'Rent', desc:'Office Rent', amt:4500 }
+        ],
+        certs: [
+          { id:'ce1', name:'Karthik Raj', phone:'9789012345', type:'First Graduate Certificate', fee:210, status:'Submitted' }
+        ]
+      };
+    }
+
+    let db = (() => { try { const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); } catch(e){} return seed(); })();
+    let draft = [];
+    let editId = null;
+    let chart = null;
+    let cfFn = null;
+
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} };
+    const hide = id => document.getElementById(id).classList.add('hidden');
+    const toast = (m, err) => {
+      const d = document.createElement('div');
+      d.className = `${err?'bg-rose-700':'bg-slate-900'} text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto`;
+      d.textContent = m; document.getElementById('toast-root').appendChild(d);
+      setTimeout(()=>d.remove(), 2200);
+    };
+    const confirmAction = (t,m,fn) => { document.getElementById('cf-t').textContent=t; document.getElementById('cf-m').textContent=m; cfFn=fn; document.getElementById('cf-modal').classList.remove('hidden'); };
+    document.getElementById('cf-y').onclick = () => { const f=cfFn; hide('cf-modal'); cfFn=null; if(f) f(); };
+
+    function calc(inv) {
+      const intra = String(inv.pos||'33') === String(db.settings.stateCode||'33');
+      let taxable=0, gst=0;
+      (inv.items||[]).forEach(i => { const tx=(Number(i.qty)||0)*(Number(i.rate)||0)*(1-(Number(i.disc)||0)/100); taxable+=tx; gst+=tx*((Number(i.gst)||0)/100); });
+      const total = Math.round(taxable + gst), roundOff = total - (taxable + gst);
+      const paid = Math.max(0, Number(inv.paid)||0), bal = Math.max(0, total - paid);
+      const status = inv.type==='Estimate / Quotation' ? 'Estimate' : (bal<=0.01 ? 'Paid' : (paid>0 ? 'Partial' : 'Unpaid'));
+      return { intra, taxable, gst, cgst:intra?gst/2:0, sgst:intra?gst/2:0, igst:intra?0:gst, total, roundOff, paid, bal, status };
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('drawer-bg').classList.toggle('hidden', !open);
+    }
+
+    function go(view) {
+      ['home','bill','sales','purchases','cashbook','items','parties','expenses','reports','certs','settings'].forEach(v => document.getElementById('view-'+v).classList.toggle('hidden', v!==view));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view===view));
+      document.querySelectorAll('.mob-btn').forEach(b => b.classList.toggle('active', b.dataset.mview===view));
+      const names = {home:'Dashboard',bill:'Quick Bill',sales:'Sales & Estimates',purchases:'Purchase Bills',cashbook:'Cashbook / Daybook',items:'Items & Barcodes',parties:'Parties',expenses:'Expenses',reports:'GST Reports',certs:'Govt Certificates',settings:'Business & Backup'};
+      document.getElementById('top-title').textContent = names[view] || 'PRASANNA GST BILLING';
+      toggleDrawer(false);
+      refreshAll();
+      if (view==='home') renderHome();
+      if (view==='sales') renderSales();
+      if (view==='purchases') renderPurchases();
+      if (view==='cashbook') renderCashbook();
+      if (view==='items') renderItems();
+      if (view==='parties') renderParties();
+      if (view==='expenses') renderExpenses();
+      if (view==='reports') renderReports();
+      if (view==='certs') renderCerts();
+      if (view==='settings') loadSettings();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function refreshAll() {
+      document.getElementById('sb-name').textContent = db.settings.bizName;
+      document.getElementById('c-sales').textContent = db.sales.length;
+      document.getElementById('c-pur').textContent = db.purchases.length;
+      document.getElementById('c-items').textContent = db.items.length;
+      document.getElementById('c-parties').textContent = db.parties.length;
+      document.getElementById('c-exp').textContent = db.expenses.length;
+      document.getElementById('c-certs').textContent = db.certs.length;
+    }
+
+    function cashTotals() {
+      const cashIn = db.sales.filter(s=>s.type!=='Estimate / Quotation').reduce((a,s)=>a+(Number(s.paid)||0),0);
+      const purOut = db.purchases.reduce((a,p)=>a+(Number(p.qty)||0)*(Number(p.rate)||0)*(1+(Number(p.gst)||0)/100),0);
+      const expOut = db.expenses.reduce((a,e)=>a+(Number(e.amt)||0),0);
+      return { cashIn, purOut, expOut, net: cashIn - purOut - expOut };
+    }
+
+    function renderHome() {
+      const reals = db.sales.filter(s=>s.type!=='Estimate / Quotation');
+      const totalSales = reals.reduce((a,s)=>a+calc(s).total,0);
+      const toRec = reals.reduce((a,s)=>a+calc(s).bal,0);
+      const ct = cashTotals();
+      document.getElementById('k-sales').textContent = inr(totalSales);
+      document.getElementById('k-sales-sub').textContent = `${reals.length} invoices`;
+      document.getElementById('k-rec').textContent = inr(toRec);
+      document.getElementById('k-rec-sub').textContent = `${reals.filter(s=>calc(s).bal>0).length} pending`;
+      document.getElementById('k-out').textContent = inr(ct.purOut + ct.expOut);
+      document.getElementById('k-cash').textContent = inr(ct.net);
+
+      const ctx = document.getElementById('homeChart').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type:'bar',
+        data:{ labels:['Sales','Received','Purchases','Expenses','Pending'], datasets:[{ data:[totalSales, ct.cashIn, ct.purOut, ct.expOut, toRec], backgroundColor:['#0f172a','#059669','#4f46e5','#e11d48','#d97706'], borderRadius:8, maxBarThickness:48 }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true},x:{grid:{display:false}}} }
+      });
+
+      document.getElementById('home-recent').innerHTML = db.sales.slice(0,5).map(s => {
+        const t = calc(s);
+        return `<div class="py-2.5 flex justify-between items-center gap-2"><div class="min-w-0"><div class="text-sm font-bold truncate">#${esc(s.no)} ${esc(s.cust)}</div><div class="text-[11px] text-slate-500">${esc(s.date)} &bull; ${esc(t.status)}</div></div><div class="text-right shrink-0"><div class="text-sm font-bold">${inr(t.total)}</div><button type="button" onclick="printInv('${s.id}')" class="text-[11px] font-bold text-blue-700 cursor-pointer">Print</button></div></div>`;
+      }).join('');
+    }
+
+    // ---------- QUICK BILL ----------
+    function switchBillTab(tab) {
+      document.getElementById('bill-panel-edit').classList.toggle('hidden', tab!=='edit');
+      document.getElementById('bill-panel-preview').classList.toggle('hidden', tab!=='preview');
+      document.getElementById('btab-edit').className = tab==='edit'?'flex-1 sm:flex-initial px-4 py-2 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer':'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-slate-600 cursor-pointer';
+      document.getElementById('btab-preview').className = tab==='preview'?'flex-1 sm:flex-initial px-4 py-2 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer':'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-slate-600 cursor-pointer';
+      if (tab==='preview') document.getElementById('b-a4-wrap').innerHTML = buildA4(readDraft());
+    }
+    function newBill(type='Tax Invoice') {
+      editId = null;
+      document.getElementById('b-type').value = type;
+      document.getElementById('b-no').value = type==='Estimate / Quotation' ? 'EST-'+(db.sales.length+1) : String(101+db.sales.length);
+      document.getElementById('b-date').value = today();
+      document.getElementById('b-cust').value = '';
+      document.getElementById('b-gstin').value = '';
+      document.getElementById('b-pos').value = db.settings.stateCode||'33';
+      document.getElementById('b-paid').value = 0;
+      document.getElementById('b-party-sel').innerHTML = `<option value="">Walk-in / Customer...</option>` + db.parties.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+      draft = [{desc:'',hsn:'',qty:1,rate:0,disc:0,gst:18}];
+      renderDraftItems(); switchBillTab('edit'); go('bill'); refreshBillSummary();
+    }
+    function pickParty(id) {
+      const p = db.parties.find(x=>x.id===id); if(!p) return;
+      document.getElementById('b-cust').value = p.name;
+      document.getElementById('b-gstin').value = p.gstin||'';
+      refreshBillSummary();
+    }
+    function addByBarcode() {
+      const code = document.getElementById('barcode-scan').value.trim().toLowerCase();
+      if (!code) return;
+      const it = db.items.find(x => (x.code||'').toLowerCase()===code || x.name.toLowerCase().includes(code));
+      if (!it) { toast('No matching Barcode / SKU found', true); return; }
+      if (draft.length===1 && !draft[0].desc && !draft[0].rate) draft=[];
+      const ex = draft.find(d => d.desc === it.name);
+      if (ex) ex.qty = Number(ex.qty) + 1;
+      else draft.push({desc:it.name, hsn:it.hsn, qty:1, rate:it.price, disc:0, gst:it.gst});
+      document.getElementById('barcode-scan').value = '';
+      renderDraftItems(); refreshBillSummary(); toast(`Added ${it.name}`);
+    }
+    function addEmptyLine() { draft.push({desc:'',hsn:'',qty:1,rate:0,disc:0,gst:18}); renderDraftItems(); refreshBillSummary(); }
+    function isFilmFmt() { const el=document.getElementById('b-film-mode'); return el ? el.checked : true; }
+    function setLine(i,k,v) {
+      draft[i][k] = ['qty','rate','disc','gst','nett','termsPct'].includes(k) ? (Number(v)||0) : v;
+      if (k==='nett' || k==='termsPct') { draft[i].rate = Math.round(((Number(draft[i].nett)||0)*((Number(draft[i].termsPct)||0)/100))*100)/100; const re=document.getElementById('br-'+i); if(re) re.value=draft[i].rate; }
+      const el = document.getElementById('bl-'+i);
+      if (el) el.textContent = inr((draft[i].qty*draft[i].rate*(1-draft[i].disc/100))*(1+draft[i].gst/100));
+      refreshBillSummary();
+    }
+    function renderDraftItems() {
+      const fm = isFilmFmt();
+      document.getElementById('b-items').innerHTML = draft.map((it,i) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" value="${esc(it.desc)}" oninput="setLine(${i},'desc',this.value)" placeholder="Item or service name" class="flex-1 font-bold text-sm outline-none border-b border-transparent focus:border-blue-500 pb-0.5" />
+            <span id="bl-${i}" class="text-sm font-extrabold text-blue-800 shrink-0">${inr((it.qty*it.rate*(1-it.disc/100))*(1+it.gst/100))}</span>
+            <button type="button" onclick="draft.splice(${i},1);if(!draft.length)addEmptyLine();renderDraftItems();refreshBillSummary();" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-xs">
+            <div><label class="text-[10px] font-bold text-slate-400">QTY</label><input type="number" min="0" value="${it.qty}" oninput="setLine(${i},'qty',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>
+            ${fm?`<div><label class="text-[10px] font-bold text-slate-400">WEEK</label><input type="text" value="${esc(it.week||'')}" placeholder="FIRST" oninput="setLine(${i},'week',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 uppercase outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-slate-400">FROM</label><input type="text" value="${esc(it.from||'')}" placeholder="11/09/2026" oninput="setLine(${i},'from',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-slate-400">TO</label><input type="text" value="${esc(it.to||'')}" placeholder="17/09/2026" oninput="setLine(${i},'to',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-slate-400">NETT ₹</label><input type="number" min="0" value="${it.nett||0}" oninput="setLine(${i},'nett',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-slate-400">TERMS %</label><input type="number" min="0" max="100" value="${it.termsPct??50}" oninput="setLine(${i},'termsPct',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>`:''}
+            <div><label class="text-[10px] font-bold text-slate-400">RATE ₹</label><input id="br-${i}" type="number" min="0" value="${it.rate}" oninput="setLine(${i},'rate',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-slate-400">DISC %</label><input type="number" min="0" max="100" value="${it.disc||0}" oninput="setLine(${i},'disc',this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 mt-0.5 outline-none" /></div>
+            <div><label class="text-[10px] font-bold text-slate-400">GST %</label><select onchange="setLine(${i},'gst',this.value)" class="w-full rounded-lg border border-slate-300 px-1.5 py-1.5 mt-0.5 bg-white outline-none">${[0,5,12,18,28].map(r=>`<option value="${r}" ${Number(it.gst)===r?'selected':''}>${r}%</option>`).join('')}</select></div>
+          </div>
+        </div>`).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+    function readDraft() {
+      return { id:editId||('s'+Date.now()), filmMode:isFilmFmt(), type:document.getElementById('b-type').value, no:document.getElementById('b-no').value.trim(), date:document.getElementById('b-date').value||today(), cust:document.getElementById('b-cust').value.trim()||'Walk-in Customer', gstin:document.getElementById('b-gstin').value.trim().toUpperCase(), pos:document.getElementById('b-pos').value||'33', mode:document.getElementById('b-mode').value, paid:Number(document.getElementById('b-paid').value)||0, items:draft.map(x=>({...x})) };
+    }
+    function refreshBillSummary() {
+      const t = calc(readDraft());
+      document.getElementById('sb-tax-tag').textContent = t.intra ? '(CGST+SGST)' : '(IGST)';
+      document.getElementById('sb-total').textContent = inr(t.total);
+      document.getElementById('sb-bal').textContent = t.bal>0 ? `Due: ${inr(t.bal)}` : 'Paid';
+    }
+    function billFullPaid() { document.getElementById('b-paid').value = calc(readDraft()).total; refreshBillSummary(); }
+    function saveBill(andPrint) {
+      const inv = readDraft();
+      if (!inv.items.some(i=>i.desc.trim()||i.rate>0)) { toast('Add at least one item', true); return; }
+      if (editId) { const idx=db.sales.findIndex(x=>x.id===editId); if(idx>=0) db.sales[idx]=inv; }
+      else {
+        db.sales.unshift(inv);
+        if (inv.type==='Tax Invoice') inv.items.forEach(l => { const m=db.items.find(x=>x.stock!==null && x.name.toLowerCase()===l.desc.toLowerCase()); if(m) m.stock=Math.max(0,m.stock-l.qty); });
+      }
+      save(); refreshAll(); toast(`Saved #${inv.no}`);
+      if (andPrint) printInv(inv.id); else go('sales');
+    }
+
+    function amtWords(amount) {
+      const n = Math.round(Math.abs(Number(amount)||0));
+      if (!n) return 'Zero Rupees only';
+      const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+      const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+      const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');
+      const thr=x=>(x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');
+      let r=n, out=[];
+      const cr=Math.floor(r/10000000); r%=10000000; const lk=Math.floor(r/100000); r%=100000; const th=Math.floor(r/1000); r%=1000;
+      if(cr) out.push(thr(cr)+' Crore'); if(lk) out.push(two(lk)+' Lakh'); if(th) out.push(two(th)+' Thousand'); if(r) out.push(thr(r));
+      return out.join(' ')+' Rupees only';
+    }
+    function fmtDMY(iso) { const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?`${m[3]}-${m[2]}-${m[1]}`:(iso||''); }
+    function buildA4(inv) {
+      const s = db.settings, t = calc(inv);
+      const isFilm = inv.filmMode !== false;
+      const items = inv.items || [];
+      const qtySum = items.reduce((a, i) => a + (Number(i.qty) || 0), 0);
+      const subTot = t.taxable + t.gst;
+      const mainRate = items[0] ? (Number(items[0].gst) || 0) : 18;
+      const fmtRs = n => `₹&nbsp;${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const fmtRsStack = n => `<div style="font-size:8px;color:#4b5563;line-height:1.1;">₹</div><div style="font-weight:500;">${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>`;
+
+      const rows = items.map((i, idx) => {
+        const q = Number(i.qty) || 0, r = Number(i.rate) || 0, d = Number(i.disc) || 0;
+        const tx = q * r * (1 - d / 100), g = tx * (Number(i.gst) || 0) / 100, tot = tx + g;
+        if (isFilm) {
+          return `<tr>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;color:#374151;">${idx + 1}</td>
+            <td style="padding:8px 6px;font-weight:700;vertical-align:top;line-height:1.35;word-break:break-word;text-transform:uppercase;">${esc(i.desc || '—')}</td>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;">${esc(i.hsn || '—')}</td>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;text-transform:uppercase;">${esc(i.week || '—')}</td>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;white-space:nowrap;font-size:8.8px;">${esc(i.from || '—')}</td>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;white-space:nowrap;font-size:8.8px;">${esc(i.to || '—')}</td>
+            <td style="padding:8px 5px;text-align:right;vertical-align:top;line-height:1.25;">${fmtRsStack(i.nett || 0)}</td>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;">${i.termsPct ?? 0}</td>
+            <td style="padding:8px 3px;text-align:center;vertical-align:top;">${q}</td>
+            <td style="padding:8px 5px;text-align:right;vertical-align:top;line-height:1.25;">${fmtRsStack(r)}</td>
+            <td style="padding:8px 5px;text-align:right;vertical-align:top;line-height:1.25;white-space:nowrap;">${fmtRs(g)}<div style="font-size:8.3px;color:#4b5563;margin-top:1px;">(${i.gst || 0}%)</div></td>
+            <td style="padding:8px 5px;text-align:right;font-weight:700;vertical-align:top;white-space:nowrap;">${fmtRs(tot)}</td>
+          </tr>`;
+        }
+        return `<tr>
+          <td style="padding:8px 6px;text-align:center;vertical-align:top;color:#374151;">${idx + 1}</td>
+          <td style="padding:8px 8px;font-weight:700;vertical-align:top;line-height:1.35;">${esc(i.desc || '—')}</td>
+          <td style="padding:8px 6px;text-align:center;vertical-align:top;">${esc(i.hsn || '—')}</td>
+          <td style="padding:8px 6px;text-align:center;vertical-align:top;">${q}</td>
+          <td style="padding:8px 8px;text-align:right;vertical-align:top;white-space:nowrap;">${fmtRs(r)}${d > 0 ? `<div style="font-size:8px;color:#4b5563;">Disc ${d}%</div>` : ''}</td>
+          <td style="padding:8px 8px;text-align:right;vertical-align:top;white-space:nowrap;">${fmtRs(g)} <span style="font-size:8.5px;color:#4b5563;">(${i.gst || 0}%)</span></td>
+          <td style="padding:8px 8px;text-align:right;font-weight:700;vertical-align:top;white-space:nowrap;">${fmtRs(tot)}</td>
+        </tr>`;
+      }).join('');
+
+      const spacerHeight = items.length <= 1 ? 36 : (items.length === 2 ? 20 : 0);
+      const colCount = isFilm ? 12 : 7;
+      const spacerRow = spacerHeight ? `<tr>${Array(colCount).fill(`<td style="height:${spacerHeight}px;padding:0;border-top:none;"></td>`).join('')}</tr>` : '';
+
+      return `<div class="a4-sheet" style="width:100%;max-width:794px;min-width:740px;margin:0 auto;padding:24px 26px;font-size:10.5px;color:#111827;background:#fff;box-sizing:border-box;">
+        <div style="text-align:center;font-weight:700;font-size:15px;letter-spacing:0.3px;color:#111827;margin-bottom:10px;">${esc(inv.type || 'Tax Invoice')}</div>
+        <div class="a4-frame">
+          <!-- Company Header -->
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #8b929c;gap:16px;">
+            <div style="width:88px;height:66px;border:1px solid #cbd5e1;background:#f3f4f6;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              ${s.logo ? `<img src="${s.logo}" alt="Company Logo" style="max-width:84px;max-height:60px;object-fit:contain;display:block;" />` : `<img src="${DEFAULT_LOGO_URI}" alt="PRASANNA GST BILLING Logo" style="width:62px;height:62px;border-radius:6px;object-fit:cover;display:block;" />`}
+            </div>
+            <div style="text-align:right;line-height:1.52;font-size:10.5px;color:#1f2937;">
+              <div style="font-size:19px;font-weight:800;letter-spacing:0.3px;color:#0f172a;margin-bottom:2px;">${esc(s.bizName)}</div>
+              <div>${esc(s.addr)}</div>
+              <div>Phone no.: ${esc(s.phone)}${s.upi ? ` &nbsp;|&nbsp; UPI: ${esc(s.upi)}` : ''}</div>
+              <div>GSTIN: <strong>${esc(s.gstin)}</strong>, State: ${esc(stName(s.stateCode))}</div>
+            </div>
+          </div>
+
+          <!-- Bill To & Invoice Details -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #8b929c;">
+            <div style="border-right:1px solid #8b929c;">
+              <div class="inv-band" style="padding:5px 11px;font-size:10.5px;">Bill To</div>
+              <div style="padding:10px 11px;line-height:1.55;font-size:10.5px;">
+                <div style="font-weight:700;font-size:12px;color:#0f172a;margin-bottom:2px;">${esc(inv.cust)}</div>
+                ${inv.gstin ? `<div>GSTIN : <strong>${esc(inv.gstin)}</strong></div>` : ''}
+                <div>State: ${esc(stName(inv.pos))}</div>
+              </div>
+            </div>
+            <div>
+              <div class="inv-band" style="padding:5px 11px;font-size:10.5px;text-align:right;">Invoice Details</div>
+              <div style="padding:10px 11px;line-height:1.68;font-size:10.5px;text-align:right;">
+                <div>Invoice No. : <strong>${esc(inv.no)}</strong></div>
+                <div>Date : <strong>${esc(fmtDMY(inv.date))}</strong></div>
+                <div>Place of supply: ${esc(stName(inv.pos))}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Item Table -->
+          <table class="inv-tbl" style="font-size:9.3px;">
+            ${isFilm ? `<colgroup>
+              <col style="width:3.2%"/><col style="width:15.8%"/><col style="width:6.5%"/><col style="width:6.5%"/>
+              <col style="width:9.5%"/><col style="width:9.5%"/><col style="width:9.8%"/><col style="width:5.7%"/>
+              <col style="width:5.2%"/><col style="width:8.8%"/><col style="width:10.2%"/><col style="width:9.3%"/>
+            </colgroup>` : `<colgroup>
+              <col style="width:5%"/><col style="width:34%"/><col style="width:10%"/><col style="width:8%"/>
+              <col style="width:13.5%"/><col style="width:14.5%"/><col style="width:15%"/>
+            </colgroup>`}
+            <thead>
+              ${isFilm ? `<tr>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;">#</th>
+                <th class="inv-band" style="padding:6px 6px;text-align:left;">Item name</th>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;line-height:1.2;">HSN/<br/>SAC</th>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;">WEEK</th>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;">From</th>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;">To</th>
+                <th class="inv-band" style="padding:6px 5px;text-align:right;">Nett</th>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;line-height:1.2;">Terms<br/>(%)</th>
+                <th class="inv-band" style="padding:6px 2px;text-align:center;">Qty</th>
+                <th class="inv-band" style="padding:6px 4px;text-align:right;line-height:1.2;">Price/<br/>Unit</th>
+                <th class="inv-band" style="padding:6px 5px;text-align:right;">GST</th>
+                <th class="inv-band" style="padding:6px 5px;text-align:right;">Amount</th>
+              </tr>` : `<tr>
+                <th class="inv-band" style="padding:6px 4px;text-align:center;">#</th>
+                <th class="inv-band" style="padding:6px 8px;text-align:left;">Item name</th>
+                <th class="inv-band" style="padding:6px 4px;text-align:center;">HSN/SAC</th>
+                <th class="inv-band" style="padding:6px 4px;text-align:center;">Qty</th>
+                <th class="inv-band" style="padding:6px 8px;text-align:right;">Price/Unit</th>
+                <th class="inv-band" style="padding:6px 8px;text-align:right;">GST</th>
+                <th class="inv-band" style="padding:6px 8px;text-align:right;">Amount</th>
+              </tr>`}
+            </thead>
+            <tbody>
+              ${rows}
+              ${spacerRow}
+              <tr style="font-weight:700;background:#f8fafc;">
+                <td colspan="${isFilm ? 8 : 3}" style="padding:7px 8px;font-size:10px;">Total</td>
+                <td style="padding:7px 3px;text-align:center;font-size:10px;">${qtySum}</td>
+                <td></td>
+                <td style="padding:7px 5px;text-align:right;white-space:nowrap;font-size:9.5px;">${fmtRs(t.gst)}</td>
+                <td style="padding:7px 5px;text-align:right;white-space:nowrap;font-size:9.5px;">${fmtRs(subTot)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Tax Summary & Amounts -->
+          <div style="display:grid;grid-template-columns:1.05fr 0.95fr;border-top:1px solid #8b929c;border-bottom:1px solid #8b929c;">
+            <div style="border-right:1px solid #8b929c;display:flex;flex-direction:column;">
+              <table class="inv-tax-tbl" style="font-size:9.8px;flex:1;">
+                <thead>
+                  <tr>
+                    <th class="inv-band" style="padding:5px 8px;text-align:left;">Tax type</th>
+                    <th class="inv-band" style="padding:5px 8px;text-align:right;">Taxable amount</th>
+                    <th class="inv-band" style="padding:5px 6px;text-align:center;">Rate</th>
+                    <th class="inv-band" style="padding:5px 8px;text-align:right;">Tax amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${t.intra
+                    ? `<tr><td style="padding:6px 8px;">SGST</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;">${fmtRs(t.taxable)}</td><td style="padding:6px 6px;text-align:center;">${mainRate / 2}%</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;">${fmtRs(t.sgst)}</td></tr>
+                       <tr><td style="padding:6px 8px;">CGST</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;">${fmtRs(t.taxable)}</td><td style="padding:6px 6px;text-align:center;">${mainRate / 2}%</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;">${fmtRs(t.cgst)}</td></tr>`
+                    : `<tr><td style="padding:6px 8px;">IGST</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;">${fmtRs(t.taxable)}</td><td style="padding:6px 6px;text-align:center;">${mainRate}%</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;">${fmtRs(t.igst)}</td></tr>`}
+                </tbody>
+              </table>
+              <div style="border-top:1px solid #8b929c;">
+                <div class="inv-band" style="padding:4px 8px;text-align:center;font-size:10px;">Invoice Amount In Words</div>
+                <div style="padding:8px 10px;text-align:center;font-weight:600;font-size:10.5px;color:#0f172a;line-height:1.35;">${esc(amtWords(t.total))}</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;">
+              <div class="inv-band" style="padding:5px 11px;font-size:10px;">Amounts</div>
+              <div style="font-size:10.5px;flex:1;display:flex;flex-direction:column;">
+                <div style="display:flex;justify-content:space-between;padding:6px 11px;border-bottom:1px solid #e5e7eb;"><span>Sub Total</span><span style="white-space:nowrap;">${fmtRs(subTot)}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 11px;border-bottom:1px solid #e5e7eb;"><span>Round off</span><span style="white-space:nowrap;">${fmtRs(t.roundOff)}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:8px 11px;font-weight:800;font-size:12.5px;background:#f3f4f6;border-bottom:1px solid #8b929c;color:#0f172a;"><span>Total</span><span style="white-space:nowrap;">${fmtRs(t.total)}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:5px 11px;color:#047857;font-weight:600;border-bottom:1px solid #e5e7eb;"><span>Received (${esc(inv.mode || 'Cash')})</span><span style="white-space:nowrap;">${fmtRs(t.paid)}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 11px;font-weight:700;color:${t.bal > 0 ? '#b45309' : '#047857'};"><span>Balance</span><span style="white-space:nowrap;">${fmtRs(t.bal)}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Terms, Bank Details & Authorized Signatory -->
+          <div style="display:grid;grid-template-columns:1.05fr 0.95fr;">
+            <div style="border-right:1px solid #8b929c;">
+              <div class="inv-band" style="padding:5px 11px;font-size:10px;">Terms and Conditions</div>
+              <div style="padding:10px 11px;line-height:1.6;font-size:10px;color:#1f2937;">
+                <div style="font-weight:700;margin-bottom:7px;">AS PER STANDARD TRADE TERMS.</div>
+                <div>
+                  <div style="font-weight:700;margin-bottom:2px;">BANK DETAILS:</div>
+                  <div>BANK NAME : <strong>${esc(s.bank)}</strong></div>
+                  <div>A/C &amp; IFSC : <strong>${esc(s.acc)}</strong></div>
+                  ${s.upi ? `<div>UPI ID : <strong>${esc(s.upi)}</strong></div>` : ''}
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:14px 12px 12px;min-height:118px;text-align:center;">
+              <div style="font-weight:600;font-size:11px;color:#1f2937;">For : <strong style="color:#0f172a;">${esc(s.bizName)}</strong></div>
+              <div style="width:160px;border-bottom:1px dashed #cbd5e1;margin-top:44px;"></div>
+              <div style="font-weight:700;font-size:11px;color:#0f172a;margin-top:4px;">Authorized Signatory</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+    let activePrintInv = null;
+    function buildWAText(inv) {
+      const s = db.settings, t = calc(inv);
+      const isFilm = inv.filmMode !== false;
+      const lines = [
+        `*${s.bizName}*`,
+        s.gstin ? `GSTIN: ${s.gstin}` : '',
+        `----------------------------`,
+        `*${inv.type || 'Tax Invoice'} #${inv.no}*`,
+        `Date: ${fmtDMY(inv.date)}`,
+        `Bill To: *${inv.cust}*${inv.gstin ? ` (${inv.gstin})` : ''}`,
+        `Place of Supply: ${stName(inv.pos)}`,
+        `----------------------------`,
+        ...(inv.items || []).map((i, idx) => {
+          const q = Number(i.qty) || 0, r = Number(i.rate) || 0, d = Number(i.disc) || 0;
+          const tx = q * r * (1 - d / 100), g = tx * (Number(i.gst) || 0) / 100;
+          const extra = isFilm && (i.week || i.from || i.to) ? ` [${[i.week, (i.from && i.to ? `${i.from} to ${i.to}` : '')].filter(Boolean).join(', ')}]` : '';
+          return `${idx + 1}. ${i.desc || 'Item'}${extra} — ${inr(tx + g)} (GST ${i.gst || 0}%)`;
+        }),
+        `----------------------------`,
+        `Taxable: ${inr(t.taxable)}`,
+        t.intra ? `CGST: ${inr(t.cgst)} | SGST: ${inr(t.sgst)}` : `IGST: ${inr(t.igst)}`,
+        `*Grand Total: ${inr(t.total)}*`,
+        `Received: ${inr(t.paid)} | *Balance: ${inr(t.bal)}*`,
+        s.upi ? `UPI Pay: ${s.upi}` : '',
+        s.bank ? `Bank: ${s.bank} (${s.acc})` : '',
+        `Thank you for your business!`
+      ].filter(Boolean);
+      return lines.join('\n');
+    }
+    function copyTextSafe(txt) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => toast('Bill summary copied!')).catch(() => fallbackCopy(txt));
+      } else {
+        fallbackCopy(txt);
+      }
+    }
+    function fallbackCopy(txt) {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Bill summary copied!'); } catch (e) { toast('Could not copy', true); }
+      document.body.removeChild(ta);
+    }
+    function openWA(inv) {
+      const url = `https://wa.me/?text=${encodeURIComponent(buildWAText(inv))}`;
+      window.open(url, '_blank', 'noopener');
+    }
+    function shareInvWA(id) { const inv = db.sales.find(x => x.id === id); if (inv) openWA(inv); }
+    function shareActiveWA() { if (activePrintInv) openWA(activePrintInv); }
+    function copyActiveWA() { if (activePrintInv) copyTextSafe(buildWAText(activePrintInv)); }
+    function shareDraftWA() { openWA(readDraft()); }
+    function copyDraftWA() { copyTextSafe(buildWAText(readDraft())); }
+    function printInv(id) {
+      const inv = db.sales.find(x=>x.id===id); if(!inv) return;
+      activePrintInv = inv;
+      const h = buildA4(inv);
+      document.getElementById('pm-title').textContent = `${inv.type} #${inv.no}`;
+      document.getElementById('pm-body').innerHTML = h;
+      document.getElementById('print-root').innerHTML = h;
+      document.getElementById('print-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ---------- SALES ----------
+    function renderSales() {
+      const q=(document.getElementById('s-q').value||'').toLowerCase(), sf=document.getElementById('s-filter').value;
+      const list = db.sales.filter(s => (sf==='All'||calc(s).status===sf) && (!q||[s.no,s.cust,s.gstin].some(v=>String(v||'').toLowerCase().includes(q))));
+      document.getElementById('sales-list').innerHTML = list.map(s => {
+        const t = calc(s);
+        const bc = t.status==='Paid'?'bg-emerald-100 text-emerald-800':t.status==='Partial'?'bg-blue-100 text-blue-800':t.status==='Estimate'?'bg-indigo-100 text-indigo-800':'bg-amber-100 text-amber-800';
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><div class="flex items-center gap-2"><span class="font-extrabold text-slate-900">#${esc(s.no)} ${esc(s.cust)}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${bc}">${t.status}</span></div><div class="text-xs text-slate-500 mt-0.5">${esc(s.type)} &bull; ${esc(s.date)} &bull; Paid: ${inr(t.paid)} &bull; Due: <strong class="text-amber-700">${inr(t.bal)}</strong></div></div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-base font-extrabold text-slate-900 mr-1">${inr(t.total)}</span>
+            ${t.bal>0.01 && s.type!=='Estimate / Quotation'?`<button type="button" onclick="openPay('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">Pay In</button>`:''}
+            <button type="button" onclick="shareInvWA('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">WhatsApp</button>
+            <button type="button" onclick="printInv('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold cursor-pointer">Print</button>
+            <button type="button" onclick="confirmAction('Delete?','Remove #${esc(s.no)}?',()=>{db.sales=db.sales.filter(x=>x.id!=='${s.id}');save();refreshAll();renderSales();})" class="p-1.5 text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </div>`;
+      }).join('') || `<div class="text-center text-slate-400 py-8 text-sm">No bills found.</div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    function openPay(id) {
+      const s=db.sales.find(x=>x.id===id); if(!s) return;
+      document.getElementById('py-id').value=id;
+      document.getElementById('py-info').textContent=`#${s.no} ${s.cust} — Due: ${inr(calc(s).bal)}`;
+      document.getElementById('py-amt').value=calc(s).bal;
+      document.getElementById('pay-modal').classList.remove('hidden');
+    }
+    function savePay() {
+      const s=db.sales.find(x=>x.id===document.getElementById('py-id').value); if(!s) return;
+      s.paid=(Number(s.paid)||0)+(Number(document.getElementById('py-amt').value)||0);
+      save(); hide('pay-modal'); renderSales(); toast('Payment recorded');
+    }
+
+    // ---------- PURCHASES ----------
+    function openPurchaseModal() { document.getElementById('pu-date').value=today(); document.getElementById('pu-sup').value=''; document.getElementById('pu-item').value=''; document.getElementById('pu-rate').value=''; document.getElementById('pur-modal').classList.remove('hidden'); }
+    function savePurchase() {
+      const sup=document.getElementById('pu-sup').value.trim(), item=document.getElementById('pu-item').value.trim();
+      const qty=Number(document.getElementById('pu-qty').value)||1, rate=Number(document.getElementById('pu-rate').value)||0, gst=Number(document.getElementById('pu-gst').value)||0;
+      if (!sup || !item || rate<=0) { toast('Fill supplier, item & rate', true); return; }
+      db.purchases.unshift({id:'pu'+Date.now(), supplier:sup, no:document.getElementById('pu-no').value.trim()||'PB', date:document.getElementById('pu-date').value||today(), item, qty, rate, gst});
+      const m = db.items.find(x=>x.stock!==null && x.name.toLowerCase()===item.toLowerCase());
+      if (m) m.stock = Number(m.stock) + qty;
+      save(); refreshAll(); hide('pur-modal'); go('purchases'); toast('Purchase saved & stock updated');
+    }
+    function renderPurchases() {
+      document.getElementById('pur-list').innerHTML = db.purchases.map(p => {
+        const tot = p.qty*p.rate*(1+p.gst/100);
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex justify-between items-center gap-3">
+          <div><div class="font-bold text-slate-900">${esc(p.supplier)} <span class="text-xs text-slate-400">(${esc(p.no)})</span></div><div class="text-xs text-slate-500">${esc(p.item)} &times; ${p.qty} @ ${inr(p.rate)} + ${p.gst}% GST &bull; ${esc(p.date)}</div></div>
+          <div class="text-right"><div class="font-extrabold text-indigo-800">${inr(tot)}</div><button type="button" onclick="db.purchases=db.purchases.filter(x=>x.id!=='${p.id}');save();refreshAll();renderPurchases();" class="text-[11px] text-rose-600 cursor-pointer">Delete</button></div>
+        </div>`;
+      }).join('') || `<div class="text-center text-slate-400 py-8 text-sm">No purchase bills yet.</div>`;
+    }
+
+    // ---------- CASHBOOK ----------
+    function renderCashbook() {
+      const ct = cashTotals();
+      document.getElementById('cb-in').textContent = inr(ct.cashIn);
+      document.getElementById('cb-out').textContent = inr(ct.purOut + ct.expOut);
+      document.getElementById('cb-net').textContent = inr(ct.net);
+      const rows = [
+        ...db.sales.filter(s=>Number(s.paid)>0).map(s=>({d:s.date, t:'IN', label:`Sale #${s.no} — ${s.cust} (${s.mode})`, amt:Number(s.paid)})),
+        ...db.purchases.map(p=>({d:p.date, t:'OUT', label:`Purchase: ${p.supplier} (${p.item})`, amt:p.qty*p.rate*(1+p.gst/100)})),
+        ...db.expenses.map(e=>({d:e.date, t:'OUT', label:`Expense: ${e.cat} — ${e.desc}`, amt:Number(e.amt)}))
+      ].sort((a,b)=>b.d.localeCompare(a.d));
+      document.getElementById('cb-list').innerHTML = rows.map(r => `<div class="px-4 py-3 flex justify-between items-center text-sm"><div><div class="font-semibold text-slate-900">${esc(r.label)}</div><div class="text-[11px] text-slate-400">${esc(r.d)}</div></div><div class="font-extrabold ${r.t==='IN'?'text-emerald-700':'text-rose-600'}">${r.t==='IN'?'+':'-'}${inr(r.amt)}</div></div>`).join('') || `<div class="p-6 text-center text-slate-400 text-sm">No entries yet.</div>`;
+    }
+
+    // ---------- ITEMS, PARTIES, EXPENSES, REPORTS, CERTS ----------
+    function openItemModal() { ['im-name','im-code','im-hsn','im-price','im-stock'].forEach(i=>document.getElementById(i).value=''); document.getElementById('item-modal').classList.remove('hidden'); }
+    function saveItem() {
+      const name=document.getElementById('im-name').value.trim(); if(!name){toast('Item name required',true);return;}
+      const sr=document.getElementById('im-stock').value;
+      db.items.push({id:'i'+Date.now(), name, code:document.getElementById('im-code').value.trim(), hsn:document.getElementById('im-hsn').value.trim(), price:Number(document.getElementById('im-price').value)||0, gst:Number(document.getElementById('im-gst').value)||0, stock:sr===''?null:Number(sr)});
+      save(); refreshAll(); hide('item-modal'); renderItems(); toast('Item saved');
+    }
+    function renderItems() {
+      document.getElementById('items-grid').innerHTML = db.items.map(it => `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-1.5">
+        <div class="flex justify-between items-start"><div class="font-bold text-slate-900">${esc(it.name)}</div><span class="text-xs font-extrabold text-blue-700">${inr(it.price)}</span></div>
+        <div class="text-[11px] font-mono text-slate-500">SKU: <strong>${esc(it.code||'—')}</strong> &bull; HSN: ${esc(it.hsn||'—')} &bull; GST: ${it.gst}%</div>
+        <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-xs"><span class="font-semibold ${it.stock===null?'text-slate-500':it.stock<10?'text-rose-600':'text-emerald-700'}">${it.stock===null?'Service':'Stock: '+it.stock}</span><button type="button" onclick="db.items=db.items.filter(x=>x.id!=='${it.id}');save();refreshAll();renderItems();" class="text-rose-600 cursor-pointer">Delete</button></div>
+      </div>`).join('');
+    }
+    function openPartyModal() { ['pt-name','pt-phone','pt-gstin'].forEach(i=>document.getElementById(i).value=''); document.getElementById('party-modal').classList.remove('hidden'); }
+    function saveParty() { const n=document.getElementById('pt-name').value.trim(); if(!n){toast('Name required',true);return;} db.parties.push({id:'p'+Date.now(),name:n,phone:document.getElementById('pt-phone').value.trim(),gstin:document.getElementById('pt-gstin').value.trim().toUpperCase()}); save(); refreshAll(); hide('party-modal'); renderParties(); toast('Party added'); }
+    function renderParties() {
+      document.getElementById('parties-grid').innerHTML = db.parties.map(p => {
+        const due = db.sales.filter(s=>s.cust.toLowerCase()===p.name.toLowerCase()&&s.type!=='Estimate / Quotation').reduce((a,s)=>a+calc(s).bal,0);
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="flex justify-between"><strong class="text-slate-900">${esc(p.name)}</strong><span class="text-xs font-bold ${due>0?'text-amber-600':'text-emerald-700'}">${due>0?'Due '+inr(due):'Settled'}</span></div><div class="text-xs text-slate-500 mt-1">${esc(p.phone||'')} ${p.gstin?'&bull; '+esc(p.gstin):''}</div></div>`;
+      }).join('');
+    }
+    function openExpenseModal() { ['ex-desc','ex-amt'].forEach(i=>document.getElementById(i).value=''); document.getElementById('exp-modal').classList.remove('hidden'); }
+    function saveExp() { const d=document.getElementById('ex-desc').value.trim(), a=Number(document.getElementById('ex-amt').value)||0; if(!d||a<=0){toast('Enter description & amount',true);return;} db.expenses.unshift({id:'e'+Date.now(),date:today(),cat:document.getElementById('ex-cat').value,desc:d,amt:a}); save(); refreshAll(); hide('exp-modal'); go('expenses'); toast('Expense added'); }
+    function renderExpenses() {
+      document.getElementById('exp-list').innerHTML = db.expenses.map(e => `<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex justify-between items-center"><div><div class="font-bold text-sm">${esc(e.desc)}</div><div class="text-[11px] text-slate-500">${esc(e.cat)} &bull; ${esc(e.date)}</div></div><div class="flex items-center gap-3"><span class="font-extrabold text-rose-600">${inr(e.amt)}</span><button type="button" onclick="db.expenses=db.expenses.filter(x=>x.id!=='${e.id}');save();refreshAll();renderExpenses();" class="text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+    function renderReports() {
+      const reals = db.sales.filter(s=>s.type!=='Estimate / Quotation');
+      let tax=0, cgst=0, sgst=0, igst=0; const map={};
+      reals.forEach(s => {
+        const t=calc(s); tax+=t.taxable; cgst+=t.cgst; sgst+=t.sgst; igst+=t.igst;
+        s.items.forEach(i => { const k=i.hsn||'N/A'; if(!map[k]) map[k]={h:k,tx:0,c:0,s:0,ig:0}; const x=i.qty*i.rate*(1-(i.disc||0)/100), g=x*i.gst/100; map[k].tx+=x; if(t.intra){map[k].c+=g/2;map[k].s+=g/2;}else map[k].ig+=g; });
+      });
+      const itc = db.purchases.reduce((a,p)=>a+(p.qty*p.rate*p.gst/100),0);
+      document.getElementById('rep-cards').innerHTML = [['Taxable Sales',inr(tax)],['Output GST',inr(cgst+sgst+igst)],['Purchase ITC',inr(itc)],['Net GST Payable',inr(Math.max(0,cgst+sgst+igst-itc))]].map(([l,v])=>`<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm"><div class="text-[10px] font-bold text-slate-500 uppercase">${l}</div><div class="text-lg font-extrabold mt-1">${v}</div></div>`).join('');
+      document.getElementById('rep-hsn').innerHTML = Object.values(map).map(r=>`<tr><td class="px-3 py-2 font-mono font-bold">${esc(r.h)}</td><td class="px-3 py-2 text-right">${inr(r.tx)}</td><td class="px-3 py-2 text-right">${inr(r.c)}</td><td class="px-3 py-2 text-right">${inr(r.s)}</td><td class="px-3 py-2 text-right">${inr(r.ig)}</td></tr>`).join('');
+    }
+    function dlCSV(name, text) { const b=new Blob([text],{type:'text/csv'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000); toast('Exported '+name); }
+    function exportGSTR1() { dlCSV('prasanna_gstr1.csv', ['No,Date,Party,GSTIN,Taxable,CGST,SGST,IGST,Total',...db.sales.map(s=>{const t=calc(s); return [s.no,s.date,`"${s.cust}"`,s.gstin||'',t.taxable.toFixed(2),t.cgst.toFixed(2),t.sgst.toFixed(2),t.igst.toFixed(2),t.total.toFixed(2)].join(',');})].join('\n')); }
+    function exportPurchasesCSV() { dlCSV('prasanna_gstr2_purchases.csv', ['BillNo,Date,Supplier,Item,Qty,Rate,GST%',''+db.purchases.map(p=>[p.no,p.date,`"${p.supplier}"`,`"${p.item}"`,p.qty,p.rate,p.gst].join(',')).join('\n')].join('\n')); }
+    function openCertModal() { ['ce-name','ce-phone'].forEach(i=>document.getElementById(i).value=''); document.getElementById('cert-modal').classList.remove('hidden'); }
+    function saveCert() { const n=document.getElementById('ce-name').value.trim(); if(!n){toast('Name required',true);return;} db.certs.unshift({id:'ce'+Date.now(),name:n,phone:document.getElementById('ce-phone').value.trim(),type:document.getElementById('ce-type').value,fee:Number(document.getElementById('ce-fee').value)||0,status:document.getElementById('ce-status').value}); save(); refreshAll(); hide('cert-modal'); renderCerts(); toast('Application added'); }
+    function renderCerts() {
+      document.getElementById('certs-list').innerHTML = db.certs.map(c=>`<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex justify-between items-center"><div><div class="font-bold text-slate-900">${esc(c.name)}</div><div class="text-xs text-slate-500">${esc(c.type)} &bull; ${esc(c.phone)}</div></div><div class="text-right"><span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${esc(c.status)}</span><div class="text-sm font-bold mt-1">${inr(c.fee)}</div></div></div>`).join('');
+    }
+    function renderLogoPreview() {
+      const box = document.getElementById('st-logo-preview');
+      const clr = document.getElementById('st-logo-clear');
+      if (!box) return;
+      if (db.settings.logo) {
+        box.innerHTML = `<img src="${db.settings.logo}" alt="Logo Preview" class="max-w-full max-h-full object-contain" />`;
+        if (clr) clr.classList.remove('hidden');
+      } else {
+        box.innerHTML = `<img src="${DEFAULT_LOGO_URI}" alt="Default Logo" class="w-full h-full object-cover" />`;
+        if (clr) clr.classList.add('hidden');
+      }
+    }
+    function onLogoUpload(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { toast('Please select an image file', true); return; }
+      if (file.size > 1500000) { toast('Logo must be under 1.5 MB', true); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        db.settings.logo = reader.result;
+        save(); renderLogoPreview(); refreshAll();
+        toast('Logo uploaded! Saved for A4 bills.');
+      };
+      reader.onerror = () => toast('Failed to read image', true);
+      reader.readAsDataURL(file);
+    }
+    function removeLogo() {
+      db.settings.logo = '';
+      const inp = document.getElementById('st-logo-file'); if (inp) inp.value = '';
+      save(); renderLogoPreview(); refreshAll();
+      toast('Logo removed');
+    }
+    function loadSettings() {
+      const s=db.settings;
+      document.getElementById('st-name').value=s.bizName||''; document.getElementById('st-gstin').value=s.gstin||'';
+      document.getElementById('st-phone').value=s.phone||''; document.getElementById('st-upi').value=s.upi||'';
+      document.getElementById('st-addr').value=s.addr||''; document.getElementById('st-bank').value=s.bank||''; document.getElementById('st-acc').value=s.acc||'';
+      renderLogoPreview();
+    }
+    function saveSettings() {
+      Object.assign(db.settings, { bizName:document.getElementById('st-name').value.trim()||'PRASANNA GST BILLING', gstin:document.getElementById('st-gstin').value.trim().toUpperCase(), phone:document.getElementById('st-phone').value.trim(), upi:document.getElementById('st-upi').value.trim(), addr:document.getElementById('st-addr').value.trim(), bank:document.getElementById('st-bank').value.trim(), acc:document.getElementById('st-acc').value.trim() });
+      save(); refreshAll(); toast('Settings saved');
+    }
+    function backupJSON() { const b=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='prasanna_gst_backup_v3.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000); toast('Backup downloaded'); }
+    function restoreJSON(ev) { const f=ev.target.files?.[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{try{const p=JSON.parse(r.result); if(p.settings&&Array.isArray(p.sales)){db=p;save();refreshAll();go('home');toast('Backup restored');}}catch(e){toast('Invalid JSON',true);}}; r.readAsText(f); }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('b-pos').innerHTML = STATES.map(s=>`<option value="${s.c}">${s.c}-${s.n}</option>`).join('');
+      refreshAll(); renderHome(); if(window.lucide) lucide.createIcons();
+    });
+
+    // ---------- SPLASH SCREEN ----------
+    let spTimers = [];
+    function clearSplashTimers() { spTimers.forEach(t => clearTimeout(t)); spTimers = []; }
+    function dismissSplash() {
+      clearSplashTimers();
+      const el = document.getElementById('splash-screen');
+      if (el) el.classList.add('splash-hide');
+    }
+    function runSplashSequence() {
+      clearSplashTimers();
+      const el = document.getElementById('splash-screen');
+      const bar = document.getElementById('sp-progress');
+      const st = document.getElementById('sp-status');
+      const pct = document.getElementById('sp-pct');
+      if (!el || !bar || !st || !pct) return;
+      el.classList.remove('splash-hide');
+      bar.style.width = '12%'; st.textContent = 'Initializing Ledger…'; pct.textContent = '12%';
+      spTimers.push(setTimeout(() => { bar.style.width = '48%'; st.textContent = 'Loading GST Engine…'; pct.textContent = '48%'; }, 520));
+      spTimers.push(setTimeout(() => { bar.style.width = '82%'; st.textContent = 'Syncing Invoice Layout…'; pct.textContent = '82%'; }, 1150));
+      spTimers.push(setTimeout(() => { bar.style.width = '100%'; st.textContent = 'Ready'; pct.textContent = '100%'; }, 1800));
+      spTimers.push(setTimeout(() => { dismissSplash(); }, 2350));
+    }
+    function replaySplash() { runSplashSequence(); }
+    runSplashSequence();
+  </script>
+</body>
+</html>

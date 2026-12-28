@@ -1,0 +1,16 @@
+{
+  "name": "PRASANNA GST BILLING",
+  "short_name": "Prasanna GST",
+  "description": "Smart GST Billing, Film Trade Invoice, Inventory, Cashbook & TN e-Sevai Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
